@@ -6,6 +6,7 @@ import { Barbell, Battery, Icon, IconRow, Payslip, Stairs, Streak, Tabs, Timer }
 import { C, F, L, loadKitFonts } from "./theme";
 import { HookCard, HookProps } from "./hook";
 import { BusRoute, DayClock, Door, MindNoise, PitRescue, Receipt, SalaryLadder } from "./scenes";
+import { Apagao, Balanca, CaosGerente, Cofre, Esteira, Especialistas, Grafo, Marcas, Memoria, Predio, RobotRain, Tchau } from "./predio";
 import { AgentTeam, BrandCards, BrowserScroll, CostBalance, HarnessHub, KnowledgeGraph, MemoryLoop, ModelRouter, VpsServer } from "./agentes";
 
 loadKitFonts();
@@ -28,9 +29,10 @@ export type ExplainerProps = {
   sfx?: boolean;
   voice?: string; // voz montada a parte (com micro crossfade nas emendas); se existir, o video fica mudo
   hook?: HookProps; // cena de gancho por cima do rosto nos primeiros segundos
+  tema?: "caderno" | "escuro";
 };
 
-const ELEMENTS = { Person, Tag, PostIt, Stamp, Pin, Arrow, LineChart, Bars, Checklist, Cell, Counter, Thesis, Icon, IconRow, Tabs, Battery, Timer, Stairs, Barbell, Payslip, Streak, SalaryLadder, DayClock, Receipt, BusRoute, PitRescue, MindNoise, Door, AgentTeam, HarnessHub, BrandCards, MemoryLoop, KnowledgeGraph, ModelRouter, VpsServer, CostBalance, BrowserScroll } as const;
+const ELEMENTS = { Person, Tag, PostIt, Stamp, Pin, Arrow, LineChart, Bars, Checklist, Cell, Counter, Thesis, Icon, IconRow, Tabs, Battery, Timer, Stairs, Barbell, Payslip, Streak, SalaryLadder, DayClock, Receipt, BusRoute, PitRescue, MindNoise, Door, AgentTeam, HarnessHub, BrandCards, MemoryLoop, KnowledgeGraph, ModelRouter, VpsServer, CostBalance, BrowserScroll, RobotRain, Predio, CaosGerente, Marcas, Memoria, Grafo, Especialistas, Apagao, Balanca, Cofre, Esteira, Tchau } as const;
 
 const MODE_VALUES: Record<Mode, { div: number; capY: number }> = {
   head: { div: 0, capY: 1330 },
@@ -61,8 +63,24 @@ const useModeState = (modes: ExplainerProps["modes"]) => {
 };
 
 // ---------- papel quadriculado ----------
-const Paper: React.FC = () => {
+const Paper: React.FC<{ dark?: boolean }> = ({ dark }) => {
   const step = 36;
+  if (dark) {
+    return (
+      <svg width={L.W} height={L.H} style={{ position: "absolute", top: 0, left: 0 }}>
+        <defs>
+          <radialGradient id="vig" cx="50%" cy="35%" r="75%">
+            <stop offset="0" stopColor="#17202E" />
+            <stop offset="1" stopColor="#0B0E13" />
+          </radialGradient>
+        </defs>
+        <rect width={L.W} height={L.H} fill="url(#vig)" />
+        {Array.from({ length: Math.ceil(L.W / 40) }).map((_, i) =>
+          Array.from({ length: Math.ceil(L.H / 40) }).map((__, j) => <circle key={`${i}-${j}`} cx={i * 40 + 20} cy={j * 40 + 20} r={1.6} fill="#2B3445" />),
+        )}
+      </svg>
+    );
+  }
   return (
     <svg width={L.W} height={L.H} style={{ position: "absolute", top: 0, left: 0 }}>
       <rect width={L.W} height={L.H} fill={C.paper} />
@@ -78,6 +96,18 @@ const Paper: React.FC = () => {
 };
 
 // borda picotada do caderno, com sombra sobre o video
+const DarkEdge: React.FC<{ y: number }> = ({ y }) => (
+  <svg width={L.W} height={60} style={{ position: "absolute", left: 0, top: y - 30 }}>
+    <defs>
+      <linearGradient id="dsh" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="rgba(0,0,0,0.5)" />
+        <stop offset="1" stopColor="rgba(0,0,0,0)" />
+      </linearGradient>
+    </defs>
+    <rect x={0} y={30} width={L.W} height={26} fill="url(#dsh)" />
+    <rect x={0} y={26} width={L.W} height={5} fill="#FFD23F" />
+  </svg>
+);
 const PaperEdge: React.FC<{ y: number }> = ({ y }) => (
   <svg width={L.W} height={80} style={{ position: "absolute", left: 0, top: y - 30 }}>
     <defs>
@@ -269,6 +299,18 @@ const SFX_OF: Record<string, (b: Beat, s: number) => Cue[]> = {
   VpsServer: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...(["risks", "server", "always", "secure", "rent"] as const).filter((k) => b.props[k]).map((k) => ({ f: (b.props[k] as { at: number }).at, s: k === "risks" ? "error" : k === "always" || k === "secure" ? "ding" : "pop", v: 0.24 }))],
   CostBalance: (b, s) => [{ f: s, s: "pop", v: 0.25 }, { f: ((b.props.settle as { at: number } | undefined)?.at ?? s + 12), s: "coins", v: 0.24 }],
   BrowserScroll: (_, s) => [{ f: s, s: "pop", v: 0.25 }, { f: s + 8, s: "whoosh", v: 0.2 }],
+  RobotRain: (b, s) => [...Array.from({ length: 12 }).map((_, i) => ({ f: s + 2 + Math.round(i * 1.6) + 7, s: "boing", v: 0.12 })), { f: s + 33, s: "boing", v: 0.3 }, { f: s + 4, s: "punch", v: 0.35 }, ...(b.props.dog ? [{ f: (b.props.dog as { at: number }).at, s: "bark", v: 0.3 }] : [])],
+  Predio: (b, s) => [{ f: s, s: "whoosh", v: 0.25 }, ...((b.props.lit as { at: number }[]) ?? []).map((l) => ({ f: l.at, s: "switch", v: 0.4 })), ...(b.props.all ? Array.from({ length: 5 }).map((_, i) => ({ f: (b.props.all as { at: number }).at + i * 6, s: "switch", v: 0.3 })) : []), ...(b.props.vps ? [{ f: (b.props.vps as { at: number }).at, s: "ding", v: 0.3 }] : [])],
+  CaosGerente: (b) => { const c = (b.props.chefe as { at: number }).at; return [{ f: c, s: "whistle", v: 0.35 }, ...(b.props.skills ? Array.from({ length: 6 }).map((_, i) => ({ f: (b.props.skills as { at: number }).at + i * 2, s: "whoosh", v: 0.1 })) : []), ...(b.props.cafe ? [{ f: (b.props.cafe as { at: number }).at, s: "boing", v: 0.35 }] : [])]; },
+  Marcas: (b) => ((b.props.items as { at: number }[]) ?? []).map((it) => ({ f: it.at, s: "pop", v: 0.3 })),
+  Memoria: (b, s) => [0, 1, 2].map((i) => ({ f: s + 10 + i * 16, s: "bonk", v: 0.25 })).concat(b.props.right ? [{ f: (b.props.right as { at: number }).at, s: "pop", v: 0.3 }] : [], b.props.learn ? [{ f: (b.props.learn as { at: number }).at + 14, s: "drawer", v: 0.4 }] : [], b.props.again ? [{ f: (b.props.again as { at: number }).at, s: "ding", v: 0.3 }] : []),
+  Grafo: (b, s) => [{ f: s, s: "pop", v: 0.2 }, ...(b.props.scan ? [{ f: (b.props.scan as { at: number }).at, s: "ticktock", v: 0.3 }] : []), ...(b.props.path ? [{ f: (b.props.path as { at: number }).at + 16, s: "ding", v: 0.3 }] : [])],
+  Especialistas: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...((b.props.routes as { at: number }[]) ?? []).map((r) => ({ f: r.at + 14, s: "bell", v: 0.35 })), ...(b.props.gag ? [{ f: (b.props.gag as { at: number }).at + 18, s: "boing", v: 0.3 }, { f: (b.props.gag as { at: number }).at + 36, s: "bell", v: 0.3 }] : [])],
+  Apagao: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.blackout as { at: number }).at, s: "breaker", v: 0.5 }, { f: (b.props.blackout as { at: number }).at + 6, s: "crickets", v: 0.25 }, { f: (b.props.move as { at: number }).at, s: "whoosh", v: 0.3 }, ...(b.props.sign ? [{ f: (b.props.sign as { at: number }).at, s: "ding", v: 0.3 }] : [])],
+  Balanca: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.settle as { at: number }).at, s: "coins", v: 0.35 }],
+  Cofre: (b) => [...((b.props.saves as { at: number }[]) ?? []).map((q) => ({ f: q.at + 6, s: "thud", v: 0.35 })), ...(b.props.quebra ? [{ f: (b.props.quebra as { at: number }).at, s: "glass", v: 0.45 }] : []), ...(b.props.volta ? [{ f: (b.props.volta as { at: number }).at, s: "rewind", v: 0.4 }] : []), ...(b.props.aprova ? [{ f: (b.props.aprova as { at: number }).at, s: "stamp", v: 0.4 }] : [])],
+  Esteira: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.go as { at: number }).at, s: "conveyor", v: 0.3 }, ...(b.props.done ? [{ f: (b.props.done as { at: number }).at, s: "tada", v: 0.35 }] : []), ...(b.props.peek ? [{ f: (b.props.peek as { at: number }).at, s: "boing", v: 0.2 }] : [])],
+  Tchau: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...(b.props.late ? [{ f: (b.props.late as { at: number }).at, s: "boing", v: 0.3 }] : [])],
   Streak: (b, s) => ((b.props.marks as string[]) ?? []).map((m, i) => ({ f: s + 6 + i * ((b.props.every as number) ?? 4), s: m === "falha" ? "error" : "check", v: 0.2 })),
 };
 
@@ -295,7 +337,8 @@ const SfxTrack: React.FC<Pick<ExplainerProps, "beats" | "modes" | "chapters" | "
   );
 };
 
-export const Explainer: React.FC<ExplainerProps> = ({ head, clips, modes, captions, chapters, beats, punches = [], sfx = true, voice, hook }) => {
+export const Explainer: React.FC<ExplainerProps> = ({ head, clips, modes, captions, chapters, beats, punches = [], sfx = true, voice, hook, tema }) => {
+  const dark = tema === "escuro";
   const { div, capY } = useModeState(modes);
   // o papel desce de cima ate a divisoria; no modo animacao cobre tudo e o desenho centraliza
   const slide = Math.min(0, div - L.STAGE_H);
@@ -307,7 +350,7 @@ export const Explainer: React.FC<ExplainerProps> = ({ head, clips, modes, captio
       {div > 1 && (
         <div style={{ position: "absolute", left: 0, top: 0, width: L.W, height: div, overflow: "hidden" }}>
           <div style={{ position: "absolute", left: 0, top: slide, width: L.W, height: L.H }}>
-            <Paper />
+            <Paper dark={dark} />
             <div style={{ position: "absolute", left: 0, top: 0, width: L.W, height: L.STAGE_H, transformOrigin: "50% 520px", transform: `translateY(${k * 300}px) scale(${1 + 0.4 * k})` }}>
               <StageBeats beats={beats} modes={modes} chapters={chapters} />
             </div>
@@ -315,7 +358,7 @@ export const Explainer: React.FC<ExplainerProps> = ({ head, clips, modes, captio
           </div>
         </div>
       )}
-      {div > 1 && div < L.H - 2 && <PaperEdge y={div} />}
+      {div > 1 && div < L.H - 2 && (dark ? <DarkEdge y={div} /> : <PaperEdge y={div} />)}
       {hook && <HookCard {...hook} />}
       <Caption words={captions} y={capY} />
       {sfx && <SfxTrack beats={beats} modes={modes} chapters={chapters} punches={punches} hook={hook} />}

@@ -24,7 +24,7 @@ THR = -38  # dB: silencio
 PROMPT = ("Carreira, CLT, promoção, TDAH, superdotação, altas habilidades, foco, estágio, júnior, pleno, sênior, especialista, "
           "dados, Python, SQL, Poli-USP, USP, UNIVESP, Decolar, Claro, martech, one-on-one, feedback, powerlifting, agachamento, "
           "supino, terra, ansiedade, burnout, terapia, psiquiatra. IA, agente, harness, RAG, graph, LLM, prompt, contexto, memória, "
-          "Hermes, Grok, OpenRouter, OmniRouter, Honcho, Hostinger, VPS, API, token, modelo, Claude, GPT.")
+          "Hermes, Grok Bot, OpenBot, Muse, OpenRouter, OmniRoute, Honcho, Graphify, GitHub, Vercel, deploy, commit, Hostinger, VPS, skills, Gemini, Fable.")
 
 
 def sh(cmd, **kw):
@@ -63,7 +63,7 @@ def prep(raw, slug):
     # iPhone grava em HDR (HLG/PQ, 10 bits); o Chrome do Remotion le esse sinal com cor estourada (pele laranja).
     # Converte para SDR bt709 de 8 bits antes de tudo.
     trc = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_transfer", "-of", "csv=p=0", str(raw)], capture_output=True, text=True).stdout.strip()
-    tone = ("zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,"
+    tone = ("zscale=w=1080:h=1920:t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p,"
             if trc in ("arib-std-b67", "smpte2084") else "")
     r = sh(f'ffmpeg -v error -y -i "{raw}" -vf "{tone}scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30" '
            f'-c:v libx264 -crf 18 -preset veryfast -g 30 -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a aac -b:a 192k "{head}"')
@@ -405,14 +405,15 @@ def cenas(slug):
     for vid, sc in spec["videos"].items():
         base = json.load(open(d / f"base_{vid}.json"))
         modes = sc["modes"]
-        assert modes[0] == [0, "head"] and modes[1][0] >= 3.0, f"{vid}: o video abre no rosto e o palco so entra depois de 3s"
+        # regra do caderno: abre no rosto. No tema escuro o gancho pode abrir em tela dividida (rosto + robos caindo).
+        assert (modes[0] == [0, "head"] and modes[1][0] >= 3.0) or (sc.get("tema") == "escuro" and modes[0][1] in ("head", "split")), f"{vid}: o video abre no rosto e o palco so entra depois de 3s"
 
         def conv(o):  # "t" em segundos -> "at" em frames (itens de checklist, degraus, anilhas...)
             if isinstance(o, dict): return {("at" if k == "t" else k): (round(v * FPS) if k == "t" else conv(v)) for k, v in o.items()}
             if isinstance(o, list): return [conv(x) for x in o]
             return o
         beats = [{"at": b["at"], "el": b["el"], "props": conv(b.get("props", {})), **({"until": b["until"]} if "until" in b else {})} for b in sc["beats"]]
-        out = dict(base, modes=[{"at": a, "mode": m} for a, m in modes], chapters=sc.get("chapters", []), beats=beats, punches=sc.get("punches", []), **({"hook": sc["hook"]} if "hook" in sc else {}))
+        out = dict(base, modes=[{"at": a, "mode": m} for a, m in modes], chapters=sc.get("chapters", []), beats=beats, punches=sc.get("punches", []), **({"hook": sc["hook"]} if "hook" in sc else {}), **({"tema": sc["tema"]} if "tema" in sc else {}))
         T = out["durationInFrames"] / FPS
         ms = modes + [[T, "end"]]
         stage = sum(ms[i + 1][0] - ms[i][0] for i in range(len(modes)) if modes[i][1] != "head")
