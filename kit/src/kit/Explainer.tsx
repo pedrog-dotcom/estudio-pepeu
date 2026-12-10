@@ -6,6 +6,7 @@ import { Barbell, Battery, Icon, IconRow, Payslip, Stairs, Streak, Tabs, Timer }
 import { C, F, L, loadKitFonts } from "./theme";
 import { HookCard, HookProps } from "./hook";
 import { BusRoute, DayClock, Door, MindNoise, PitRescue, Receipt, SalaryLadder } from "./scenes";
+import { AgentTeam, BrandCards, BrowserScroll, CostBalance, HarnessHub, KnowledgeGraph, MemoryLoop, ModelRouter, VpsServer } from "./agentes";
 
 loadKitFonts();
 
@@ -29,7 +30,7 @@ export type ExplainerProps = {
   hook?: HookProps; // cena de gancho por cima do rosto nos primeiros segundos
 };
 
-const ELEMENTS = { Person, Tag, PostIt, Stamp, Pin, Arrow, LineChart, Bars, Checklist, Cell, Counter, Thesis, Icon, IconRow, Tabs, Battery, Timer, Stairs, Barbell, Payslip, Streak, SalaryLadder, DayClock, Receipt, BusRoute, PitRescue, MindNoise, Door } as const;
+const ELEMENTS = { Person, Tag, PostIt, Stamp, Pin, Arrow, LineChart, Bars, Checklist, Cell, Counter, Thesis, Icon, IconRow, Tabs, Battery, Timer, Stairs, Barbell, Payslip, Streak, SalaryLadder, DayClock, Receipt, BusRoute, PitRescue, MindNoise, Door, AgentTeam, HarnessHub, BrandCards, MemoryLoop, KnowledgeGraph, ModelRouter, VpsServer, CostBalance, BrowserScroll } as const;
 
 const MODE_VALUES: Record<Mode, { div: number; capY: number }> = {
   head: { div: 0, capY: 1330 },
@@ -259,6 +260,15 @@ const SFX_OF: Record<string, (b: Beat, s: number) => Cue[]> = {
   PitRescue: (b, s) => [{ f: s, s: "pop", v: 0.25 }, { f: s + 6, s: "scribble", v: 0.25 }, ...(b.props.sinkAt !== undefined ? [{ f: Math.round((b.props.sinkAt as number)), s: "whoosh", v: 0.22 }] : [])],
   MindNoise: (b, s) => [{ f: s, s: "scribble_long", v: 0.22 }, ...(b.props.quietAt !== undefined ? [{ f: b.props.quietAt as number, s: "ding", v: 0.25 }] : [])],
   Door: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...(b.props.openAt !== undefined ? [{ f: b.props.openAt as number, s: "page", v: 0.3 }] : [])],
+  AgentTeam: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...((b.props.groups as { at: number }[]) ?? []).map((g) => ({ f: g.at, s: "tick", v: 0.3 }))],
+  HarnessHub: (b, s) => [{ f: s, s: "pop", v: 0.28 }, { f: s + 6, s: "scribble", v: 0.22 }, ...(["talk", "skills", "context", "llm"] as const).filter((k) => b.props[k]).map((k) => ({ f: (b.props[k] as { at: number }).at, s: k === "llm" ? "ding" : "pop", v: 0.25 }))],
+  BrandCards: (b) => ((b.props.items as { at: number }[]) ?? []).map((it) => ({ f: it.at, s: "paper", v: 0.3 })),
+  MemoryLoop: (b, s) => [{ f: s, s: "pop", v: 0.25 }, { f: s + 22, s: "check", v: 0.28 }, ...(["learn", "again", "happy"] as const).filter((k) => b.props[k]).map((k) => ({ f: (b.props[k] as { at: number }).at + (k === "again" ? 18 : 0), s: k === "learn" ? "paper" : k === "again" ? "check" : "ding", v: 0.26 }))],
+  KnowledgeGraph: (b, s) => [{ f: s, s: "scribble_long", v: 0.22 }, ...(b.props.scan ? [{ f: (b.props.scan as { at: number }).at, s: "whoosh", v: 0.2 }] : []), ...(b.props.path ? [{ f: (b.props.path as { at: number }).at, s: "scribble", v: 0.26 }, { f: (b.props.path as { at: number }).at + 16, s: "ding", v: 0.22 }] : [])],
+  ModelRouter: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...((b.props.routes as { at: number }[]) ?? []).flatMap((r) => [{ f: r.at, s: "scribble", v: 0.22 }, { f: r.at + 8, s: "ding", v: 0.2 }])],
+  VpsServer: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...(["risks", "server", "always", "secure", "rent"] as const).filter((k) => b.props[k]).map((k) => ({ f: (b.props[k] as { at: number }).at, s: k === "risks" ? "error" : k === "always" || k === "secure" ? "ding" : "pop", v: 0.24 }))],
+  CostBalance: (b, s) => [{ f: s, s: "pop", v: 0.25 }, { f: ((b.props.settle as { at: number } | undefined)?.at ?? s + 12), s: "coins", v: 0.24 }],
+  BrowserScroll: (_, s) => [{ f: s, s: "pop", v: 0.25 }, { f: s + 8, s: "whoosh", v: 0.2 }],
   Streak: (b, s) => ((b.props.marks as string[]) ?? []).map((m, i) => ({ f: s + 6 + i * ((b.props.every as number) ?? 4), s: m === "falha" ? "error" : "check", v: 0.2 })),
 };
 

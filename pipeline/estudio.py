@@ -23,7 +23,8 @@ FPS = 30
 THR = -38  # dB: silencio
 PROMPT = ("Carreira, CLT, promoção, TDAH, superdotação, altas habilidades, foco, estágio, júnior, pleno, sênior, especialista, "
           "dados, Python, SQL, Poli-USP, USP, UNIVESP, Decolar, Claro, martech, one-on-one, feedback, powerlifting, agachamento, "
-          "supino, terra, ansiedade, burnout, terapia, psiquiatra.")
+          "supino, terra, ansiedade, burnout, terapia, psiquiatra. IA, agente, harness, RAG, graph, LLM, prompt, contexto, memória, "
+          "Hermes, Grok, OpenRouter, OmniRouter, Honcho, Hostinger, VPS, API, token, modelo, Claude, GPT.")
 
 
 def sh(cmd, **kw):
@@ -446,7 +447,8 @@ def render(slug, vids):
         cid = comp_id(f"{slug}_{v}")
         print(f"renderizando {cid}...", flush=True)
         r = sh(f'npx remotion render {cid} "{out}/{v}_raw.mp4" --concurrency=2 --crf=18 --log=error --timeout=120000 '
-               f'--offthreadvideo-cache-size-in-bytes=700000000 --media-cache-size-in-bytes=400000000', cwd=KIT)
+               f'--offthreadvideo-cache-size-in-bytes=700000000 --media-cache-size-in-bytes=400000000'
+               + (f' --browser-executable="{os.environ["REMOTION_BROWSER"]}"' if os.environ.get("REMOTION_BROWSER") else ''), cwd=KIT)
         if r.returncode: sys.exit(f"falhou {cid}:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
 
 

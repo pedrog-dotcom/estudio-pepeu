@@ -108,3 +108,21 @@ No `cenas.json`, cada vídeo leva `"hook": {"title": "...", "kicker": "...", "do
 - `kicker` (opcional): linha manuscrita curta acima, que cria a tensão ("e ninguém me avisou disso:").
 - `doodle`: `setas` (apontam para o rosto), `circulo`, `raio`, `interrogacao` ou `dinheiro`.
 - A tira cai sobre a parede, acima da cabeça, com o rosto inteiro visível; sai em 8 frames antes do palco (até 3,2s).
+
+## Cenas de videoaula sobre agentes de IA (Designer, 10/12/2026)
+
+Em `kit/src/kit/agentes.tsx`. Tempos internos em segundos com `"t"` (o pipeline converte).
+
+| Elemento | Props | Uso |
+| --- | --- | --- |
+| AgentTeam | x, y, count, title, groups [{label, t, color, idx}] | time de agentes; cada grupo pinta os robôs e mostra a etiqueta |
+| HarnessHub | x, y, label, talk {t}, skills {t}, context {t}, llm {t} | harness orquestrando 4 agentes: conversam, pedem skills, camada de contexto, chamadas de LLM |
+| BrandCards | x, y, items [{name, sub, img, bg, imgH, t}], cols, w, h | ferramentas citadas rápido: logo oficial quando existe (em `public/logos/`), senão o nome |
+| BrowserScroll | x, y, src, url, w, h, imgH, scroll, dur, delay | rolagem curta de uma página (captura em `public/telas/`, 1100 px de largura) |
+| MemoryLoop | x, y, learn {t}, again {t}, happy {t} | atendimento que aprende com o problema resolvido |
+| KnowledgeGraph | x, y, path {t}, scan {t}, note {t} | grafo: a IA segue o caminho até os nós vizinhos em vez de varrer tudo |
+| ModelRouter | x, y, label, tasks ["linha1|linha2"], models, routes [{task, model, t}] | cada tarefa vai para o modelo certo |
+| VpsServer | x, y, risks {t}, server {t}, always {t}, secure {t}, rent {t} | PC em casa x computador alugado no servidor |
+| CostBalance | x, y, left, right, leftSub, rightSub, verdict, settle {t} | dois custos que se equilibram |
+
+Render no container novo: `REMOTION_BROWSER=<chrome-headless-shell do Playwright> python3 pipeline/estudio.py render <slug>`.
