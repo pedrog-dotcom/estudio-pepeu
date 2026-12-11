@@ -244,7 +244,10 @@ class Cutter:
     def build(self, vid, units, tail=1.0):
         phrases = []
         for s, e, _ in units:
-            if phrases and 0 <= s - phrases[-1][1] < 1.0: phrases[-1][1] = e
+            gap = s - phrases[-1][1] if phrases else -1
+            # so junta trechos separados por silencio; um corte no meio da fala (conectivo removido) fica separado
+            calado = gap > 0 and sum(self.silent(phrases[-1][1] + k * 0.01) for k in range(int(gap * 100))) >= 0.6 * gap * 100
+            if phrases and 0 <= gap < 1.0 and (calado or gap < 0.02): phrases[-1][1] = e
             else: phrases.append([s, e])
         clips, logs = [], []
         for pi, (ps, pe) in enumerate(phrases):
@@ -282,13 +285,21 @@ class Cutter:
                 o0, o1 = to_out(t0), to_out(t1)
                 words.append({"text": x, "startMs": round(o0 * 1000), "endMs": round(max(o1, o0 + 0.12) * 1000), "unit": ui})
 
-        fade, parts = int(0.006 * self.SR), []
-        for c in clips:
+        # emendas com crossfade de potencia constante (25 ms): o fim de cada trecho continua por baixo do inicio do
+        # proximo, sem buraco nem clique; a duracao total nao muda.
+        xf, parts = int(0.025 * self.SR), []
+        up = np.sin(np.linspace(0, np.pi / 2, xf)).astype(np.float32); down = up[::-1].copy()
+        tail = None
+        for ci, c in enumerate(clips):
             a = int(c["trimBefore"] / FPS * self.SR); n = int(round(c["durationInFrames"] / FPS * self.SR))
-            seg = self.AUD[a:a + n].copy()
-            if len(seg) < n: seg = np.r_[seg, np.zeros(n - len(seg), np.float32)]
-            ramp = np.linspace(0, 1, fade); seg[:fade] *= ramp; seg[-fade:] *= ramp[::-1]
-            parts.append(seg)
+            seg = self.AUD[a:a + n + xf].copy()
+            if len(seg) < n + xf: seg = np.r_[seg, np.zeros(n + xf - len(seg), np.float32)]
+            body, nxt = seg[:n].copy(), seg[n:n + xf] * down
+            if tail is not None: body[:xf] = body[:xf] * up + tail
+            elif ci == 0: body[:xf] *= up
+            tail = nxt
+            parts.append(body)
+        if parts: parts[-1][-xf:] *= down
         slug = self.meta["slug"]
         vname = f"voz_{slug}_{vid}.wav"
         vw = wave.open(str(KIT / "public" / vname), "w"); vw.setnchannels(1); vw.setsampwidth(2); vw.setframerate(self.SR)
