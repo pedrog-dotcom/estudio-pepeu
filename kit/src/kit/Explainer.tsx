@@ -7,6 +7,7 @@ import { C, F, L, loadKitFonts } from "./theme";
 import { HookCard, HookProps } from "./hook";
 import { BusRoute, DayClock, Door, MindNoise, PitRescue, Receipt, SalaryLadder } from "./scenes";
 import { Apagao, Balanca, CaosGerente, Cofre, Esteira, Especialistas, Grafo, Marcas, Memoria, Predio, RobotRain, Tchau } from "./predio";
+import { AulaAbertura, BuscadorTrabalho, ChatVsAgente, EquacaoAgente, FluxoEquipe, HarnessMoldura, LoopAgente, Resumo, Semaforo } from "./aula";
 import { AgentTeam, BrandCards, BrowserScroll, CostBalance, HarnessHub, KnowledgeGraph, MemoryLoop, ModelRouter, VpsServer } from "./agentes";
 
 loadKitFonts();
@@ -32,7 +33,7 @@ export type ExplainerProps = {
   tema?: "caderno" | "escuro";
 };
 
-const ELEMENTS = { Person, Tag, PostIt, Stamp, Pin, Arrow, LineChart, Bars, Checklist, Cell, Counter, Thesis, Icon, IconRow, Tabs, Battery, Timer, Stairs, Barbell, Payslip, Streak, SalaryLadder, DayClock, Receipt, BusRoute, PitRescue, MindNoise, Door, AgentTeam, HarnessHub, BrandCards, MemoryLoop, KnowledgeGraph, ModelRouter, VpsServer, CostBalance, BrowserScroll, RobotRain, Predio, CaosGerente, Marcas, Memoria, Grafo, Especialistas, Apagao, Balanca, Cofre, Esteira, Tchau } as const;
+const ELEMENTS = { Person, Tag, PostIt, Stamp, Pin, Arrow, LineChart, Bars, Checklist, Cell, Counter, Thesis, Icon, IconRow, Tabs, Battery, Timer, Stairs, Barbell, Payslip, Streak, SalaryLadder, DayClock, Receipt, BusRoute, PitRescue, MindNoise, Door, AgentTeam, HarnessHub, BrandCards, MemoryLoop, KnowledgeGraph, ModelRouter, VpsServer, CostBalance, BrowserScroll, RobotRain, Predio, CaosGerente, Marcas, Memoria, Grafo, Especialistas, Apagao, Balanca, Cofre, Esteira, Tchau, AulaAbertura, ChatVsAgente, FluxoEquipe, Semaforo, BuscadorTrabalho, EquacaoAgente, LoopAgente, HarnessMoldura, Resumo } as const;
 
 const MODE_VALUES: Record<Mode, { div: number; capY: number }> = {
   head: { div: 0, capY: 1330 },
@@ -311,6 +312,15 @@ const SFX_OF: Record<string, (b: Beat, s: number) => Cue[]> = {
   Cofre: (b) => [...((b.props.saves as { at: number }[]) ?? []).map((q) => ({ f: q.at + 6, s: "thud", v: 0.35 })), ...(b.props.quebra ? [{ f: (b.props.quebra as { at: number }).at, s: "glass", v: 0.45 }] : []), ...(b.props.volta ? [{ f: (b.props.volta as { at: number }).at, s: "rewind", v: 0.4 }] : []), ...(b.props.aprova ? [{ f: (b.props.aprova as { at: number }).at, s: "stamp", v: 0.4 }] : [])],
   Esteira: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.go as { at: number }).at, s: "conveyor", v: 0.3 }, ...(b.props.done ? [{ f: (b.props.done as { at: number }).at, s: "tada", v: 0.35 }] : []), ...(b.props.peek ? [{ f: (b.props.peek as { at: number }).at, s: "boing", v: 0.2 }] : [])],
   Tchau: (b, s) => [{ f: s, s: "pop", v: 0.25 }, ...(b.props.late ? [{ f: (b.props.late as { at: number }).at, s: "boing", v: 0.3 }] : [])],
+  AulaAbertura: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.count as { at: number }).at, s: "coins", v: 0.3 }, ...Array.from({ length: 11 }).map((_, i) => ({ f: (b.props.equipe as { at: number }).at + 6 + Math.round(i * 2.5), s: "pop", v: 0.12 }))],
+  ChatVsAgente: (b, s) => [{ f: (b.props.chat as { at: number }).at, s: "pop", v: 0.25 }, { f: (b.props.chat as { at: number }).at + 14, s: "typing", v: 0.2 }, ...(b.props.copia ? [{ f: (b.props.copia as { at: number }).at, s: "tick", v: 0.3 }] : []), { f: (b.props.agente as { at: number }).at, s: "whoosh", v: 0.25 }, ...((b.props.steps as { at: number }[]) ?? []).map((st) => ({ f: st.at, s: "check", v: 0.28 })), ...(b.props.pronto ? [{ f: (b.props.pronto as { at: number }).at, s: "tada", v: 0.3 }] : [])],
+  FluxoEquipe: (b) => [...((b.props.steps as { at: number }[]) ?? []).map((st, i) => ({ f: st.at, s: i === 0 ? "bell" : "pop", v: 0.28 })), ...(b.props.done ? [{ f: (b.props.done as { at: number }).at, s: "ding", v: 0.32 }] : [])],
+  Semaforo: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.verde as { at: number }).at, s: "switch", v: 0.4 }, { f: (b.props.vermelho as { at: number }).at, s: "switch", v: 0.4 }, { f: (b.props.vermelho as { at: number }).at + 16, s: "stamp", v: 0.4 }],
+  BuscadorTrabalho: (b, s) => [{ f: s + 2, s: "typing", v: 0.2 }, { f: (b.props.risca as { at: number }).at, s: "scribble", v: 0.3 }, { f: (b.props.trabalho as { at: number }).at, s: "pop", v: 0.3 }],
+  EquacaoAgente: (b) => [...(["llm", "objetivo", "ferramentas", "loop"] as const).map((key) => ({ f: (b.props[key] as { at: number }).at, s: "pop", v: 0.28 })), ...(b.props.igual ? [{ f: (b.props.igual as { at: number }).at, s: "tada", v: 0.32 }] : [])],
+  LoopAgente: (b) => [{ f: (b.props.objetivo as { at: number }).at, s: "paper", v: 0.3 }, { f: (b.props.loop as { at: number }).at, s: "whoosh", v: 0.25 }, ...(b.props.ferramenta ? [0, 18, 36].map((d) => ({ f: (b.props.ferramenta as { at: number }).at + d, s: "tick", v: 0.25 })) : []), ...(b.props.fim ? [{ f: (b.props.fim as { at: number }).at, s: "check", v: 0.3 }] : []), ...(b.props.voce ? [{ f: (b.props.voce as { at: number }).at, s: "bell", v: 0.3 }] : [])],
+  HarnessMoldura: (b, s) => [{ f: s, s: "pop", v: 0.2 }, { f: (b.props.moldura as { at: number }).at, s: "scribble_long", v: 0.25 }, ...((b.props.itens as { at: number }[]) ?? []).map((it) => ({ f: it.at, s: "pop", v: 0.25 })), ...((b.props.exemplos as { at: number }[]) ?? []).map((it) => ({ f: it.at, s: "paper", v: 0.3 }))],
+  Resumo: (b) => [...((b.props.itens as { at: number }[]) ?? []).map((it) => ({ f: it.at, s: "stamp", v: 0.28 })), ...(b.props.next ? [{ f: (b.props.next as { at: number }).at, s: "whoosh", v: 0.22 }] : [])],
   Streak: (b, s) => ((b.props.marks as string[]) ?? []).map((m, i) => ({ f: s + 6 + i * ((b.props.every as number) ?? 4), s: m === "falha" ? "error" : "check", v: 0.2 })),
 };
 
